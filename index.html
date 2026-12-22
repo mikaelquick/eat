@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Robotmagen</title>
+<meta name="claude:search" content="Ett tecknat lärospel utan text för barn. Man väljer en genomskinlig människorobot, ko-robot eller spindelrobot, matar den och ser maten åka genom kroppen, med en lupp som visar närbilder. Kon idisslar och spindeln smälter maten utanför kroppen. Resterna blir växter som växer och gör en dystopisk stad grön. Digestive system game, matsmältning, människokroppen, simulation.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--ink:#1c2a31;--brass:#d9a441}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#e99a62;overscroll-behavior:none}
+body{font:16px/1.4 system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;left:0;top:0;touch-action:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;-webkit-touch-callout:none}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#tools{position:fixed;left:14px;top:14px;display:grid;gap:10px}
+#tools button{width:52px;height:52px;border-radius:50%;background:var(--brass);border:4px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center}
+#tools button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+#tools svg{width:28px;height:28px;fill:var(--ink);stroke:var(--ink);stroke-width:0}
+#tools g{display:none}
+#pause[data-on=false] .a,#pause[data-on=true] .b,#sound[data-on=true] .a,#sound[data-on=false] .b,#speed[data-v="0.5"] .a,#speed[data-v="1"] .b,#speed[data-v="2.5"] .c{display:inline}
+#belt{position:fixed;inset:auto 0 0;height:122px;background:#5b3038;border-top:6px solid var(--ink)}
+#belt::before{content:"";position:absolute;inset:0 0 auto;height:14px;background:repeating-linear-gradient(115deg,#f3c14b 0 22px,#1c2a31 22px 44px);border-bottom:4px solid var(--ink)}
+#belt::after{content:"";position:absolute;inset:auto 0 0;height:26px;background:radial-gradient(circle at 24px 13px,#5b3038 0 4px,#d9a441 4.5px 10px,#1c2a31 10.5px 13px,transparent 13.5px) 0 0/48px 26px,#3b2029;border-top:4px solid var(--ink)}
+#foods{position:absolute;inset:14px 0 0;z-index:1;margin:0;padding:0 12px 6px;list-style:none;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#foods::-webkit-scrollbar{display:none}
+#foods li{flex:none}#foods li:first-child{margin-left:auto}#foods li:last-child{margin-right:auto}
+#foods button{position:relative;width:88px;height:88px;touch-action:pan-x;transition:transform .15s}
+#foods button:hover{transform:translateY(-7px) scale(1.06)}#foods button:active{transform:scale(.94)}
+#foods button.held canvas{opacity:.25}
+#foods canvas,#ghost{width:88px;height:88px;display:block;pointer-events:none}
+#foods svg{position:absolute;right:4px;top:8px;width:26px;height:26px;padding:3px;border-radius:50%;background:#fffaf0;border:2.5px solid var(--ink);fill:#63a844;stroke:var(--ink);stroke-width:1.6;opacity:0}
+#foods .grown svg{opacity:1}
+#ghost{position:fixed;left:0;top:0;width:116px;height:116px;z-index:5}
+#swap{overflow:hidden;background:#f6cf86!important}#swap canvas{width:100%;height:100%;display:block}
+#choose{position:fixed;inset:0 0 122px;z-index:3;display:flex;flex-wrap:wrap;gap:clamp(12px,3vw,32px);align-content:center;align-items:center;justify-content:center;padding:16px 16px 9vh;background:linear-gradient(rgba(28,42,49,.6) 60%,transparent)}
+#choose button{width:min(27vw,52vh,340px);aspect-ratio:1;border:7px solid var(--ink);outline:7px solid var(--brass);outline-offset:-12px;border-radius:32px;overflow:hidden;box-shadow:0 9px 0 var(--ink);animation:nod 1.6s ease-in-out infinite alternate}
+#choose button+button{animation-delay:-1.6s}#choose button:hover{outline-color:#fff}#choose button:active{transform:translateY(6px);box-shadow:0 3px 0 var(--ink)}
+#choose button:focus-visible{outline:7px solid #fff;outline-offset:-12px}
+#choose canvas{width:100%;height:100%;display:block}
+@keyframes nod{from{rotate:-1.5deg}to{rotate:1.5deg}}
+@media(min-width:768px) and (min-height:700px){#belt{height:138px}#choose{bottom:138px}#foods button,#foods canvas{width:100px;height:100px}#tools button{width:60px;height:60px}}
+@media(min-width:768px) and (max-width:1290px) and (min-height:700px){#foods button,#foods canvas{width:92px;height:92px}#foods{padding-top:4px;gap:2px}}
+@media(max-width:619px){#foods button,#foods canvas{width:80px;height:80px}#foods{padding-top:4px}#tools{left:8px}#tools button{width:48px;height:48px}}
+/* Liggande mobil: bandet står på högkant till höger, så att roboten får hela höjden */
+.side #belt{inset:0 0 0 auto;height:auto;width:104px;border-top:0;border-left:6px solid var(--ink)}
+.side #belt::before{inset:0 auto 0 0;width:12px;height:auto;border-bottom:0;border-right:4px solid var(--ink)}.side #belt::after{display:none}
+.side #foods{inset:0 0 0 12px;flex-direction:column;align-items:center;padding:8px 0;overflow:hidden auto}.side #foods li{margin:0}
+.side #foods button,.side #foods canvas{width:76px;height:76px}.side #foods button{touch-action:pan-y}
+.side #choose{inset:0 104px 0 0;padding-bottom:16px}.side #tools{left:8px;top:8px;gap:8px}.side #tools button{width:46px;height:46px}
+@media(orientation:portrait){#choose button{width:min(41vw,30vh,340px)}}
+.side #choose button{width:min(24vw,60vh)}
+@media(prefers-reduced-motion:reduce){#foods button{transition:none}#choose button{animation:none}}
+</style>
+</head>
+<body>
+<h1 class="sr">Robotmagen</h1>
+<canvas id="stage" role="img" aria-label="Genomskinlig robot i en förfallen stad. Ge den mat och se vad som händer i kroppen."></canvas>
+<p id="status" class="sr" aria-live="polite"></p>
+<div id="tools">
+  <button type="button" id="swap"><canvas width="120" height="120"></canvas></button>
+  <button type="button" id="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="a"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></g><g class="b"><path d="M7 4v16l13-8Z"/></g></svg></button>
+  <button type="button" id="speed"><svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3.500 18a9.500 9.500 0 1 1 17 0" fill="none" stroke-width="2.600" stroke-linecap="round"/><circle cx="12" cy="17" r="2.400"/><g class="a"><path d="M12 17L7 13" stroke-width="3" stroke-linecap="round"/></g><g class="b"><path d="M12 17V9" stroke-width="3" stroke-linecap="round"/></g><g class="c"><path d="M12 17L17 13" stroke-width="3" stroke-linecap="round"/></g></svg></button>
+  <button type="button" id="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9Z"/><g class="a" fill="none" stroke-width="2.200" stroke-linecap="round"><path d="M16 9c1.500 2 1.500 4 0 6M18.500 6c3.300 4 3.300 8 0 12"/></g><g class="b" stroke-width="2.400" stroke-linecap="round"><path d="M16 9.500l5 5M21 9.500l-5 5"/></g></svg></button>
+</div>
+<div id="choose" hidden><button type="button" id="pick-human"><canvas width="400" height="400"></canvas></button><button type="button" id="pick-cow"><canvas width="400" height="400"></canvas></button><button type="button" id="pick-spider"><canvas width="400" height="400"></canvas></button></div>
+<nav id="belt" aria-label="Mat"><ul id="foods"></ul></nav>
+<canvas id="ghost" width="176" height="176" hidden></canvas>
+<script src="js/util.js"></script>
+<script src="js/foods.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/bodies/parts.js"></script>
+<script src="js/bodies/human.js"></script>
+<script src="js/bodies/cow.js"></script>
+<script src="js/bodies/spider.js"></script>
+<script src="js/lens.js"></script>
+<script src="js/world.js"></script>
+<script src="js/garden.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
